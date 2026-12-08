@@ -1,9 +1,9 @@
 export type SiteConfig = typeof siteConfig;
 
 export const siteConfig = {
-    name: "Juan Morales - Frontend Developer",
+    name: "Juan Morales - Software Developer",
     description:
-        "Desarrollador Frontend especializado en React, Next.js, Astro y React Native. Vivo en Argentina - San Juan.",
+        "Juan Domingo Exequiel Morales, desarrollador de software en San Juan, Argentina. Aplicaciones web, de escritorio y Android con Next.js, React, TypeScript, Tauri v2 y Kotlin. Experiencia en Python, FastAPI e integración de IA.",
     navItems: [
         {
             label: "Portfolio",

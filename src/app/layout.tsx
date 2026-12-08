@@ -20,8 +20,8 @@ const geistMono = Geist_Mono({
 
 export const viewport: Viewport = {
     themeColor: [
-        { color: "#f3e8ff", media: "(prefers-color-scheme: light)" },
-        { color: "#18181b", media: "(prefers-color-scheme: dark)" },
+        { color: "#f4f1eb", media: "(prefers-color-scheme: light)" },
+        { color: "#191917", media: "(prefers-color-scheme: dark)" },
     ],
 };
 
@@ -44,16 +44,15 @@ export default function RootLayout({
     children: React.ReactNode;
 }>) {
     return (
-        <html lang="es" suppressHydrationWarning>
+        <html className="scroll-pt-[100px]" lang="es" suppressHydrationWarning>
             <body
-                className={`${geistSans.variable} ${geistMono.variable} antialiased relative flex flex-col w-full bg-gradient-to-br from-purple-100 via-fuchsia-100 to-violet-200 dark:bg-gradient-to-br dark:from-zinc-900 dark:via-zinc-950 dark:to-neutral-900 `}
+                className={`${geistSans.variable} ${geistMono.variable} font-sans antialiased selection:bg-accent selection:text-foreground`}
             >
                 <ThemeProvider
                     attribute="class"
                     defaultTheme="system"
                     enableSystem
                 >
-                    <div className="absolute z-0 h-full w-full bg-[radial-gradient(#d4d4d8_1px,transparent_1px)] dark:bg-[radial-gradient(#27272a_1px,transparent_1px)] [background-size:16px_16px] [mask-image:radial-gradient(ellipse_50%_50%_at_50%_50%,#000_70%,transparent_100%)]"></div>
                     <SmoothScroll />
                     <Header />
                     {children}
