@@ -1,451 +1,200 @@
 "use client";
 
-import { MongoDB, Nextjs, Tailwind, TypeScript } from "../icons";
-import { useEffect, useState } from "react";
-import { Button } from "../ui/button";
+import {
+    AnimatePresence,
+    motion,
+    useMotionValue,
+    useSpring,
+} from "motion/react";
+import { useCallback, useRef, useState } from "react";
+import { cn } from "cn";
 import Image from "next/image";
-import { Badge } from "../ui/badge";
 import Link from "next/link";
-import { SearchCode } from "lucide-react";
-import { motion, useAnimation, Variants } from "motion/react";
+import { ArrowUpRight } from "lucide-react";
+import { projects as allProjects, type Project } from "@/config/projects";
 
-interface ScrollAnimationProps {
-    control: any;
-    startOffset: number;
-    endOffset: number;
+interface ProjectGridProps {
+    items: Project[];
+    detailed?: boolean;
+    className?: string;
 }
 
-const useScrollAnimation = ({
-    control,
-    startOffset,
-    endOffset,
-}: ScrollAnimationProps) => {
-    useEffect(() => {
-        const scrollHandler = () => {
-            const scrollY = window.scrollY;
-            const start = startOffset;
-            const end = endOffset;
+const ProjectGrid = ({ items, detailed, className }: ProjectGridProps) => {
+    const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
+    const containerRef = useRef<HTMLDivElement>(null);
 
-            if (scrollY >= start && scrollY <= end) {
-                control.start("onscreen");
-            } else {
-                control.start("offscreen");
-            }
-        };
+    const mouseX = useMotionValue(0);
+    const mouseY = useMotionValue(0);
+    const spring = { stiffness: 300, damping: 30, mass: 0.8 };
+    const springX = useSpring(mouseX, spring);
+    const springY = useSpring(mouseY, spring);
 
-        window.addEventListener("scroll", scrollHandler);
-
-        return () => {
-            window.removeEventListener("scroll", scrollHandler);
-        };
-    }, [control, startOffset, endOffset]);
-};
-
-const variants: Variants = {
-    initial: {
-        x: "50%",
-        transition: {
-            duration: 0.3,
-            type: "spring",
+    const handleMouseMove = useCallback(
+        (e: React.MouseEvent<HTMLDivElement>) => {
+            if (!containerRef.current) return;
+            const rect = containerRef.current.getBoundingClientRect();
+            mouseX.set(e.clientX - rect.left - 50);
+            mouseY.set(e.clientY - rect.top + 30);
         },
-    },
-    left: {
-        x: "100%",
-        transition: {
-            duration: 0.3,
-            type: "spring",
-        },
-    },
-    right: {
-        x: 0,
-        transition: {
-            duration: 0.3,
-            type: "spring",
-        },
-    },
-};
-
-const variant: Variants = {
-    initial: {
-        opacity: 0,
-        scale: 0,
-        transition: {
-            duration: 0.3,
-            type: "spring",
-        },
-    },
-    offscreen: {
-        opacity: 0,
-        scale: 0,
-        transition: {
-            duration: 0.3,
-            type: "spring",
-        },
-    },
-    onscreen: {
-        opacity: 1,
-        scale: 1,
-        transition: {
-            type: "spring",
-            duration: 0.3,
-        },
-    },
-};
-
-export default function AboutScroll() {
-    const [windowHeight, setWindowHeight] = useState<number>(
-        typeof window !== "undefined" ? window.innerHeight : 0
+        [mouseX, mouseY],
     );
 
-    useEffect(() => {
-        const handleResize = () => {
-            setWindowHeight(window.innerHeight);
-        };
-
-        // Escuchar el evento de cambio de tamaño
-        window.addEventListener("resize", handleResize);
-
-        // Limpiar el evento cuando el componente se desmonte
-        return () => {
-            window.removeEventListener("resize", handleResize);
-        };
-    }, []);
-
-    const control1 = useAnimation();
-    const control2 = useAnimation();
-    const control3 = useAnimation();
-    const control4 = useAnimation();
-
-    // Usa los hooks fuera de condicionales
-    useScrollAnimation({
-        control: control2,
-        startOffset: 4000 + windowHeight,
-        endOffset: 4000 + windowHeight * 2,
-    });
-    useScrollAnimation({
-        control: control3,
-        startOffset: 3801 + windowHeight * 2,
-        endOffset: 3800 + windowHeight * 3,
-    });
-    useScrollAnimation({
-        control: control4,
-        startOffset: 3801 + windowHeight * 3,
-        endOffset: 3800 - windowHeight / 4 + windowHeight * 4,
-    });
-
-    useEffect(() => {
-        const scrollHandler = () => {
-            const scrollY = window.scrollY;
-
-            if (scrollY <= 3800 + windowHeight * 2) {
-                control1.start("right");
-            }
-            if (scrollY > 3801 + windowHeight * 2) {
-                control1.start("left");
-            }
-            if (scrollY > 3801 + windowHeight * 3) {
-                control1.start("right");
-            }
-        };
-
-        window.addEventListener("scroll", scrollHandler);
-
-        return () => {
-            window.removeEventListener("scroll", scrollHandler);
-        };
-    }, [control1, windowHeight]);
+    const hovered = hoveredIndex !== null ? items[hoveredIndex] : null;
 
     return (
-        <section id="Proyectos" className="flex flex-col w-full max-w-6xl px-4">
-            <motion.div
-                className="sticky lg:flex justify-center items-center top-[50%] w-1/2 h-full z-20 hidden"
-                variants={variants}
-                initial="right"
-                animate={control1}
-            >
-                <motion.div
-                    variants={variant}
-                    initial="right"
-                    animate={control2}
-                    className="absolute top-[calc(50%-144px)] left-[calc(50%-210px)] flex flex-col justify-center items-center h-72 w-[420px]"
-                >
-                    <figure>
+        <div
+            ref={containerRef}
+            className={cn(
+                "relative grid grid-cols-1 gap-x-6 gap-y-10 sm:grid-cols-2",
+                !detailed && "lg:grid-cols-3",
+                className,
+            )}
+            onMouseMove={handleMouseMove}
+            onMouseLeave={() => setHoveredIndex(null)}
+        >
+            {items.map((project, index) => {
+                const media = (
+                    <div
+                        className="relative aspect-[16/10] overflow-hidden rounded-xl border bg-muted"
+                        onMouseEnter={() => setHoveredIndex(index)}
+                    >
                         <Image
-                            width={420}
-                            height={280}
-                            alt="NextUI hero Image"
-                            src="/images/proyects/resto-app.webp"
-                            className="rounded-3xl"
+                            src={project.image}
+                            alt={`Captura del proyecto ${project.title}`}
+                            fill
+                            sizes={
+                                detailed
+                                    ? "(min-width: 640px) 50vw, 100vw"
+                                    : "(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
+                            }
+                            className="object-cover object-top transition-all duration-700 ease-[cubic-bezier(0.23,1,0.32,1)] group-hover:scale-[1.04] group-hover:brightness-110"
                         />
-                    </figure>
-                    <figure className="absolute -top-[80px] -left-[140px] w-40 h-40">
-                        <Image
-                            width={160}
-                            height={160}
-                            alt="NextUI hero Image"
-                            src="/images/proyects/grafico1.webp"
-                        />
-                    </figure>
-                    <figure className="absolute top-[240px] left-[300px] w-48 h-48">
-                        <Image
-                            width={192}
-                            height={192}
-                            alt="NextUI hero Image"
-                            src="/images/proyects/grafico2.webp"
-                        />
-                    </figure>
-                </motion.div>
-                <motion.div
-                    variants={variant}
-                    initial="offscreen"
-                    animate={control3}
-                    className="absolute top-[calc(50%-144px)] left-[calc(50%-210px)] flex flex-col justify-center items-center h-72 w-[420px]"
-                >
-                    <figure>
-                        <Image
-                            width={420}
-                            height={280}
-                            alt="NextUI hero Image"
-                            src="/images/proyects/pichirika.webp"
-                            className="rounded-3xl"
-                        />
-                    </figure>
-                    <figure className="absolute -top-[80px] left-[300px] w-48 h-48">
-                        <Image
-                            width={192}
-                            height={192}
-                            alt="NextUI hero Image"
-                            src="/images/proyects/thumb-up.webp"
-                        />
-                    </figure>
-                    <figure className="absolute top-[200px] -left-[100px] w-40 h-40">
-                        <Image
-                            width={160}
-                            height={160}
-                            alt="NextUI hero Image"
-                            src="/images/proyects/camera.webp"
-                        />
-                    </figure>
-                </motion.div>
-                <motion.div
-                    variants={variant}
-                    initial="offscreen"
-                    animate={control4}
-                    className="absolute top-[calc(50%-144px)] left-[calc(50%-210px)] flex flex-col justify-center items-center h-72 w-[420px]"
-                >
-                    <figure>
-                        <Image
-                            width={420}
-                            height={280}
-                            alt="NextUI hero Image"
-                            src="/images/proyects/caribbean.webp"
-                            className="rounded-3xl"
-                        />
-                    </figure>
-                    <figure className="absolute top-[200px] left-[300px] w-48 h-48">
-                        <Image
-                            width={192}
-                            height={192}
-                            alt="NextUI hero Image"
-                            src="/images/proyects/next.webp"
-                        />
-                    </figure>
-                    <figure className="absolute top-[190px] left-[120px] w-40 h-40">
-                        <Image
-                            width={160}
-                            height={160}
-                            alt="NextUI hero Image"
-                            src="/images/proyects/play.webp"
-                        />
-                    </figure>
-                    <figure className="absolute top-[180px] -left-[90px] w-40 h-40">
-                        <Image
-                            width={160}
-                            height={160}
-                            alt="NextUI hero Image"
-                            src="/images/proyects/back.webp"
-                        />
-                    </figure>
-                </motion.div>
-            </motion.div>
+                    </div>
+                );
+                return (
+                    <article
+                        key={project.title}
+                        className="group relative reveal"
+                    >
+                        {project.url ? (
+                            <a
+                                href={project.url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                aria-label={`Abrir ${project.title}`}
+                                className="block"
+                            >
+                                {media}
+                            </a>
+                        ) : (
+                            media
+                        )}
 
-            <div className="relative flex flex-col justify-center items-center w-full h-full min-h-[calc(100vh-116px)] lg:flex-row">
-                <div className="flex justify-center items-center md:w-1/2">
-                    <figure className="lg:hidden">
-                        <Image
-                            width={420}
-                            height={280}
-                            alt="NextUI hero Image"
-                            src="/images/proyects/resto-app.webp"
-                        />
-                    </figure>
+                        <div className="mt-4 flex justify-between gap-4">
+                            <h3 className="text-sm leading-tight font-medium md:text-base">
+                                {project.title}
+                            </h3>
+                            <div className="flex flex-col items-end text-right">
+                                <p className="font-mono text-[11px] font-medium leading-[1.8] tracking-[.08em] text-muted-foreground uppercase">
+                                    {project.kind}
+                                </p>
+                                <p className="text-sm text-muted-foreground">
+                                    {project.category}
+                                </p>
+                            </div>
+                        </div>
 
-                    <Image
-                        width={512}
-                        height={512}
-                        alt="NextUI hero Image"
-                        src="/images/proyects/back1.svg"
-                        className="hidden lg:block"
-                    />
-                </div>
-                <div className="flex flex-col justify-center items-start text-center lg:text-left p-4 lg:w-1/2">
-                    <h3 className="py-2 text-6xl font-bold bg-gradient-to-br from-violet-300 via-violet-600 to-violet-200 dark:from-zinc-100 dark:via-zinc-300 dark:to-zinc-50 bg-clip-text text-transparent dark:drop-shadow-[0_0px_4px_rgba(255,255,255,0.55)]">
-                        Resto-App
-                    </h3>
-                    <p className="mt-4 text-md text-start font-normal text-pretty lg:text-xl text-zinc-900 dark:text-white">
-                        Resto-App es una web app para los restaurantes que
-                        cuenta con una landing page y con un gestor de pedidos.
-                        La landing page es una web estática que muestra
-                        información sobre el restaurante, la carta y la
-                        ubicación. El gestor de pedidos es una web dinámica que
-                        permite a los clientes realizar pedidos y a los
-                        empleados gestionarlos. También cuenta con un panel de
-                        administración para gestionar los productos, categorías,
-                        pedidos y empleados.
-                    </p>
-                    <div className="mt-4 flex flex-wrap gap-2">
-                        <Badge variant={"outline"}>
-                            <Nextjs />
-                            Next.js
-                        </Badge>
-                        <Badge variant={"outline"}>
-                            <MongoDB />
-                            MongoDB
-                        </Badge>
-                        <Badge variant={"outline"}>
-                            <TypeScript />
-                            TypeScript
-                        </Badge>
-                        <Badge variant={"outline"}>
-                            <Tailwind />
-                            Tailwind CSS
-                        </Badge>
-                    </div>
-                    <Button asChild className="mt-4" color="secondary">
-                        <a
-                            target="_blank"
-                            href="https://github.com/Juanmorales1810/resto-app"
-                        >
-                            Ver más
-                        </a>
-                    </Button>
-                </div>
-            </div>
-            <div className="relative flex flex-col-reverse justify-center items-center w-full h-full min-h-[calc(100vh-116px)] z-10 lg:flex-row">
-                <div className="flex flex-col justify-center items-end text-end lg:text-right p-4 lg:w-1/2">
-                    <h3 className="py-2 text-6xl font-bold bg-gradient-to-br from-violet-300 via-violet-600 to-violet-200 dark:from-zinc-100 dark:via-zinc-300 dark:to-zinc-50 bg-clip-text text-transparent dark:drop-shadow-[0_0px_4px_rgba(255,255,255,0.55)]">
-                        PichiriKa
-                    </h3>
-                    <p className="mt-4 text-md font-normal text-pretty lg:text-xl text-zinc-900 dark:text-white">
-                        Es un portal web para la adopción y cuidado de animales
-                        es una plataforma virtual que facilita la conexión entre
-                        mascotas necesitadas de hogar y personas interesadas en
-                        brindarles amor y cuidados.
-                    </p>
-                    <div className="mt-4 flex flex-wrap gap-2">
-                        <Badge variant={"outline"}>
-                            <Nextjs />
-                            Next.js
-                        </Badge>
-                        <Badge variant={"outline"}>
-                            <MongoDB />
-                            MongoDB
-                        </Badge>
-                        <Badge variant={"outline"}>
-                            <TypeScript />
-                            TypeScript
-                        </Badge>
-                        <Badge variant={"outline"}>
-                            <Tailwind />
-                            Tailwind CSS
-                        </Badge>
-                    </div>
-                    <Button asChild className="mt-4" color="secondary">
-                        <a
-                            target="_blank"
-                            href="https://github.com/Juanmorales1810/pichirika"
-                        >
-                            Ver más
-                        </a>
-                    </Button>
-                </div>
-                <div className="flex justify-center items-center lg:w-1/2">
-                    <figure className="lg:hidden">
-                        <Image
-                            width={420}
-                            height={280}
-                            alt="NextUI hero Image"
-                            src="/images/proyects/pichirika.webp"
-                        />
-                    </figure>
-                    <Image
-                        width={512}
-                        height={512}
-                        alt="NextUI hero Image"
-                        src="/images/proyects/back2.svg"
-                        className="hidden lg:block"
-                    />
-                </div>
-            </div>
-            <div className="relative flex flex-col justify-center items-center w-full h-full min-h-[calc(100vh-116px)] lg:flex-row">
-                <div className="flex justify-center items-center lg:w-1/2">
-                    <figure className="lg:hidden">
-                        <Image
-                            width={420}
-                            height={280}
-                            alt="NextUI hero Image"
-                            src="/images/proyects/caribbean.webp"
-                        />
-                    </figure>
-                    <Image
-                        width={512}
-                        height={512}
-                        alt="NextUI hero Image"
-                        src="/images/proyects/back3.svg"
-                        className="hidden lg:block"
-                    />
-                </div>
-                <div className="flex flex-col justify-center items-start text-start lg:text-left p-4 lg:w-1/2">
-                    <h3 className="py-2 text-6xl font-bold bg-gradient-to-br from-violet-300 via-violet-600 to-violet-200 dark:from-zinc-100 dark:via-zinc-300 dark:to-zinc-50 bg-clip-text text-transparent dark:drop-shadow-[0_0px_4px_rgba(255,255,255,0.55)]">
-                        Caribbean Ind
-                    </h3>
-                    <p className="mt-4 text-md font-normal text-pretty lg:text-xl text-zinc-900 dark:text-white">
-                        Es una web para la venta de artículos de indumentaria,
-                        calzado y accesorios. La web cuenta con un carrito de
-                        compras, un panel de administración para gestionar los
-                        productos, categorías y pedidos.
-                    </p>
-                    <div className="mt-4 flex flex-wrap gap-2">
-                        <Badge variant={"outline"}>
-                            <Nextjs />
-                            Next.js
-                        </Badge>
-                        <Badge variant={"outline"}>
-                            <MongoDB />
-                            MongoDB
-                        </Badge>
-                        <Badge variant={"outline"}>
-                            <TypeScript />
-                            TypeScript
-                        </Badge>
-                        <Badge variant={"outline"}>
-                            <Tailwind />
-                            Tailwind CSS
-                        </Badge>
-                    </div>
-                    <Button asChild className="mt-4" color="secondary">
-                        <a target="_blank" href="https://www.caribbeanind.com/">
-                            Ver más
-                        </a>
-                    </Button>
-                </div>
-            </div>
-            <Button asChild className="mt-4 w-fit mx-auto" color="secondary">
-                <Link href="/proyectos">
-                    Ver más proyectos
-                    <SearchCode className="ml-2" />
-                </Link>
-            </Button>
-        </section>
+                        {detailed && (
+                            <>
+                                <p className="mt-3 max-w-xl text-[13px] leading-[1.8] text-muted-foreground">
+                                    {project.description}
+                                </p>
+                                {(project.url || project.repo) && (
+                                    <div className="mt-3 flex gap-6">
+                                        {project.url && (
+                                            <a
+                                                href={project.url}
+                                                target="_blank"
+                                                rel="noopener noreferrer"
+                                                className="inline-flex min-h-11 items-center gap-2 border-b text-[13px] transition-colors duration-200 hover:text-primary"
+                                            >
+                                                Ver sitio <ArrowUpRight size={16} />
+                                            </a>
+                                        )}
+                                        {project.repo && (
+                                            <a
+                                                href={project.repo}
+                                                target="_blank"
+                                                rel="noopener noreferrer"
+                                                className="inline-flex min-h-11 items-center gap-2 border-b text-[13px] transition-colors duration-200 hover:text-primary"
+                                            >
+                                                Repositorio{" "}
+                                                <ArrowUpRight size={16} />
+                                            </a>
+                                        )}
+                                    </div>
+                                )}
+                            </>
+                        )}
+                    </article>
+                );
+            })}
+
+            <AnimatePresence>
+                {hovered?.url && (
+                    <motion.div
+                        style={{ x: springX, y: springY }}
+                        initial={{ opacity: 0, scale: 0.8 }}
+                        animate={{ opacity: 1, scale: 1 }}
+                        exit={{ opacity: 0, scale: 0.8 }}
+                        transition={{
+                            type: "spring",
+                            stiffness: 400,
+                            damping: 25,
+                            mass: 0.5,
+                        }}
+                        className="pointer-events-none absolute top-0 left-0 z-50 select-none max-[760px]:hidden"
+                    >
+                        <div className="flex items-center gap-3 rounded-xl border border-white/10 bg-black/95 px-3 py-3 text-sm font-medium whitespace-nowrap text-white shadow-2xl shadow-black/30 backdrop-blur-md">
+                            Ver sitio
+                            <span className="flex h-6 w-6 items-center justify-center rounded-full border border-white/30 bg-white/10">
+                                <ArrowUpRight size={14} />
+                            </span>
+                        </div>
+                    </motion.div>
+                )}
+            </AnimatePresence>
+        </div>
     );
-}
+};
+
+const Projects = ({ className }: { className?: string }) => (
+    <section id="Proyectos" className={cn("py-20", className)}>
+        <div className="container mx-auto px-4">
+            <div className="mb-10 flex items-end justify-between gap-8 max-[760px]:flex-col max-[760px]:items-start max-[760px]:gap-5 reveal">
+                <div>
+                    <p className="font-mono text-[11px] font-medium leading-[1.8] tracking-[.08em] text-muted-foreground">
+                        01 / TRABAJO SELECCIONADO
+                    </p>
+                    <h2 className="mt-5 text-[clamp(36px,4vw,60px)] font-[450] leading-[1.14] tracking-[-.055em]">
+                        Del concepto
+                        <br />a la{" "}
+                        <em className="font-[Georgia,Times_New_Roman,serif] font-normal tracking-[-.055em] text-primary">
+                            experiencia.
+                        </em>
+                    </h2>
+                </div>
+                <Link
+                    href="/proyectos"
+                    prefetch={true}
+                    className="inline-flex min-h-11 items-center gap-5 border-b text-[13px] transition-colors duration-200 hover:text-primary"
+                >
+                    Todos los proyectos <ArrowUpRight size={18} />
+                </Link>
+            </div>
+            <ProjectGrid items={allProjects.slice(0, 6)} />
+        </div>
+    </section>
+);
+
+export { Projects, ProjectGrid };
