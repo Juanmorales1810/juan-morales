@@ -104,7 +104,7 @@ export default function Hero() {
                         </a>
                     </div>
                 </div>
-                <figure className="hero-portrait relative min-h-[620px] overflow-hidden rounded-[3px] bg-[#16120f] text-[#fff9f1] max-[1050px]:min-h-[560px] max-[760px]:aspect-[.9] max-[760px]:min-h-0">
+                <figure className="hero-portrait relative min-h-[620px] overflow-hidden rounded-[3px] bg-[#16120f] text-[#fff9f1] max-[1050px]:min-h-[560px] max-[760px]:aspect-[.9] max-[760px]:min-h-0 max-[760px]:self-start">
                     <Image
                         src="/juan-morales.webp"
                         alt="Juan Morales con un micrófono, durante una presentación"
