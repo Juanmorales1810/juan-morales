@@ -6,6 +6,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { useLoading } from "@/hooks/useLoading";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { WhatsAppIcon } from "../icons";
 import emailjs from "@emailjs/browser";
@@ -17,9 +18,11 @@ import {
     FormField,
     FormItem,
     FormMessage,
+    FormLabel,
 } from "@/components/ui/form";
 
 export default function Contact() {
+    const [status, setStatus] = useState<"success" | "error" | null>(null);
     const { finishLoading, isLoading, startLoading } = useLoading();
     const form = useForm<Inputs>({
         resolver: zodResolver(formSchema),
@@ -31,6 +34,7 @@ export default function Contact() {
     });
 
     const onSubmit = async (data: Inputs) => {
+        setStatus(null);
         startLoading();
         try {
             const result = await emailjs.send(
@@ -40,27 +44,29 @@ export default function Contact() {
                 "nzfKdp7ymZzA0-8K_"
             );
             console.log("Mensaje enviado con éxito:", result);
+            setStatus("success");
             form.reset();
         } catch (error) {
             console.error("Error al enviar el mensaje:", error);
+            setStatus("error");
         }
         finishLoading();
     };
 
     return (
-        <section id="Contacto" className="py-32">
-            <div className="container px-4">
+        <section id="Contacto" className="pb-[100px] pt-[55px] max-[760px]:pb-[60px] max-[760px]:pt-[35px]">
+            <div className="container px-0">
                 <div className="mx-auto flex flex-col justify-between gap-10 lg:flex-row lg:gap-28">
                     <div className="mx-auto flex w-full max-w-lg flex-col justify-between gap-10">
                         <div className="text-center space-y-4 lg:text-left">
-                            <h1 className="mb-2 text-5xl font-semibold bg-gradient-to-br from-violet-300 via-violet-600 to-violet-200 dark:from-zinc-100 dark:via-zinc-300 dark:to-zinc-50 bg-clip-text text-transparent drop-shadow-[0_0px_7px_rgba(255,255,255,0.55)] lg:mb-1 lg:text-6xl">
-                                Hagamos una App
-                            </h1>
-                            <p className="text-zinc-700 mt-3.5 text-sm font-light leading-7 dark:text-zinc-400 lg:text-lg lg:leading-8">
+                            <h2 className="text-[clamp(36px,4.5vw,64px)] font-[450] leading-[1.1] tracking-[-.055em] text-foreground">
+                                ¿Creamos algo juntos?
+                            </h2>
+                            <p className="text-muted-foreground mt-5 text-base leading-8">
                                 ¿Tienes una idea en mente? ¿Quieres crear una
-                                aplicación web o móvil? Estoy aquí para ayudarte
+                                aplicación web, de escritorio o Android? Estoy aquí para ayudarte
                                 a hacerla realidad. Con mi experiencia en
-                                desarrollo web y móvil, puedo ayudarte a
+                                desarrollo de software, puedo ayudarte a
                                 convertir tu visión en una aplicación funcional
                                 y atractiva. No dudes en ponerte en contacto
                             </p>
@@ -99,10 +105,10 @@ export default function Contact() {
                             </ul>
                         </div>
                     </div>
-                    <div className="mx-auto flex w-full max-w-screen-lg flex-col justify-center gap-6 rounded-lg bg-zinc-950/10 backdrop-blur-md p-10">
+                    <div className="mx-auto flex w-full max-w-screen-lg flex-col justify-center gap-6 rounded-sm bg-card p-6 md:p-10">
                         <h3 className="mb-6 text-center text-primary text-2xl font-semibold dark:text-zinc-200 lg:text-left">
                             <span className="text-2xl font-semibold text-primary dark:text-zinc-200">
-                                Competa el formulario para contactarme
+                                Contame sobre tu proyecto
                             </span>
                         </h3>
                         <Form {...form}>
@@ -116,9 +122,12 @@ export default function Contact() {
                                     name="fullName"
                                     render={({ field }) => (
                                         <FormItem className="w-full">
+                                            <FormLabel>Nombre y apellido</FormLabel>
                                             <FormControl>
                                                 <Input
-                                                    placeholder="Nombre y Apellido"
+                                                    className="min-h-12 rounded-[3px] bg-background"
+                                                    autoComplete="name"
+                                                    placeholder="Tu nombre"
                                                     {...field}
                                                 />
                                             </FormControl>
@@ -131,8 +140,11 @@ export default function Contact() {
                                     name="email"
                                     render={({ field }) => (
                                         <FormItem className="w-full">
+                                            <FormLabel>Email</FormLabel>
                                             <FormControl>
                                                 <Input
+                                                    className="min-h-12 rounded-[3px] bg-background"
+                                                    autoComplete="email"
                                                     type="email"
                                                     placeholder="Email"
                                                     {...field}
@@ -147,8 +159,10 @@ export default function Contact() {
                                     name="message"
                                     render={({ field }) => (
                                         <FormItem className="w-full">
+                                            <FormLabel>Mensaje</FormLabel>
                                             <FormControl>
                                                 <Textarea
+                                                    className="min-h-[140px] resize-y rounded-[3px] bg-background"
                                                     placeholder="Escribime un mensaje"
                                                     {...field}
                                                 />
@@ -182,6 +196,7 @@ export default function Contact() {
                                         </Link>
                                     </Button>
                                 </div>
+                            <p role="status" aria-live="polite" className="text-sm">{status === "success" ? "¡Gracias! Tu mensaje se envió correctamente." : status === "error" ? "No se pudo enviar el mensaje. Podés intentar nuevamente o escribirme por WhatsApp." : ""}</p>
                             </form>
                         </Form>
                     </div>

@@ -15,8 +15,8 @@ export default function AboutLayout({
     children: React.ReactNode;
 }) {
     return (
-        <main className="relative flex w-full flex-col items-center justify-center gap-4">
+        <div className="relative flex w-full flex-col items-center justify-center gap-4">
             {children}
-        </main>
+        </div>
     );
 }
